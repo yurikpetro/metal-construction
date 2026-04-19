@@ -1,0 +1,80 @@
+// Prisma schema — ИП Оганесян, металлоконструкции
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProductCategory {
+  DOORS
+  FENCES
+  ROOF_RAILINGS
+  OTHER
+}
+
+enum LeadType {
+  QUICK_QUOTE
+  PRODUCT
+  CUSTOM
+}
+
+enum LeadStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Product {
+  id               String          @id @default(cuid())
+  name             String
+  slug             String          @unique
+  category         ProductCategory
+  description      String          @db.Text
+  shortDescription String?         @db.VarChar(600)
+  priceFrom        Decimal         @db.Decimal(12, 2)
+  /// Массив URL изображений (JSON string[])
+  images           Json
+  /// Характеристики: произвольный JSON (размеры, материалы, опции)
+  specifications   Json?
+  isPublished      Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  leads Lead[]
+
+  @@index([category])
+  @@index([isPublished])
+}
+
+model Lead {
+  id        String     @id @default(cuid())
+  type      LeadType
+  status    LeadStatus @default(NEW)
+  name      String
+  phone     String
+  email     String?
+  message   String?    @db.Text
+  productId String?
+  product   Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  /// Доп. данные: вложения, размеры, материал и т.д.
+  metadata  Json?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@index([productId])
+}
